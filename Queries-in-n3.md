@@ -199,8 +199,7 @@ Based on the sample data, this returns:
         {
           "PersonInfo": {
             "Name": {
-              "FamilyName": "Kinney",
-              "GivenName": "Wilbur"
+              "FamilyName": "Kinney"
             }
           },
           "RefId": "15A1FB68-1379-4827-8AD7-4D8749010D90"
@@ -231,6 +230,12 @@ Queries that will be recurrently made can be parameterised, as normal in GraphQL
           }
         }
       }
-    }
+    },
+    variables: {
+      qspec: {
+        queryType: "findByType",
+        queryValue: "StaffPersonal"
+      }
+   }
 }
 ````
