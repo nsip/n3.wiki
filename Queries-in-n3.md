@@ -356,7 +356,7 @@ returns:
 }
 
 
-* findById looks up the object with the ID given in qSpec.queryValue:
+* findById looks up the object with the ID given in qSpec.queryValue; the ID is the unique identifier assigned to the object as discussed above, whether as an object attribute specified for the given data model in configuration, a combination of attributes as a primary key, or a randomly generated identifier.
 
 ````
 {  
@@ -379,11 +379,24 @@ returns:
 returns:
 
 ````
-
+{
+  "data": {
+    "q": {
+      "StaffPersonal": [
+        {
+          "PersonInfo": {
+            "Name": {
+              "FamilyName": "Kinney"
+            }
+          },
+          "RefId": "15A1FB68-1379-4827-8AD7-4D8749010D90"
+        }
+      ]
+    }
+  }
+}
 ````
 
-findById
-  findByType
   findByValue
   findByPredicate
   traversalWithId
