@@ -8,9 +8,62 @@ In the default installation of n3, the endpoint for GraphQL queries is `http://l
 { "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJkZW1vIiwiY25hbWUiOiJteVNjaG9vbCIsInVuYW1lIjoibjNEZW1vIn0.VTD8C6pwbkQ32u-vvuHnxq3xijdwNTd54JAyt1iLF3I" }
 ````
  
+# Configuration
+
+n3 will make sense of any object it ingests, by breaking it down into its component nodes (for JSON or XML), expressing those nodes as tuples, and constructing a graph database for those tuples. That graph database can then be queried dynamically. This breakdown of objects presumes that (a) each object has a unique identifier, and (b) each object has attributes that form links on a graph (i.e. if two attributes in different objects have the same value, and are identified as link attributes, then a graph link is formed between the two objects).
+
+In order to make the best sense of the objects it is provided, n3 has a configuration file which can be edited, to classify the objects it ingests into distinct data models. This classification involves: 
+
+1. working out what data model the object belongs to, based on its attributes
+1. assigning an attribute of the data model as its unique identifier. (If no single attribute is present, a combination of attributes can be nominated instead.)
+1. identifying the attributes of the model to be used as links in the overall graph
+
+If an object is not classified as belonging to a data model, it is assigned to the JSON fallback data model: a unique ID is generated and automatically assigned to the object, and it is stored and made accessible through GraphQL. However, the object will not be represented in the object graph for the node, so it will not be available for traversal queries (see below).
+
+Currently, the configuration of the data classifier is in code: https://github.com/nsip/n3-deep6/blob/master/config.go; this will be exposed as a config file in future releases. All attributes are named using JSON Paths.
+
+TODO: I am not convinced this is that robust; consider the option of assigning different data models to different contexts
+
+To illustrate: the the data classifier included with n3 to classify the sample data differentiates SIF data and xAPI data as follows:
+
+````
+[[classifier]]
+data_model = "SIF"
+required_paths = ["*.RefId"]
+n3id = "*.RefId"
+links = ["RefId","LocalId"]
+
+[[classifier]]
+data_model = "XAPI"
+required_paths = ["actor.name", "actor.mbox", "object.id", "verb.id"]
+n3id = "id"
+links = ["actor.mbox","actor.name","object.id","object.definition.name"]
+
+[[classifier]]
+data_model = "Syllabus"
+required_paths = ["learning_area", "subject", "stage"]
+n3id = "id"
+links = ["learning_area", "subject", "stage"]
+unique = ["subject","stage"]
+````
+
+* `required_paths`
+  * Any object with an attribute `RefID` one level down from the root is considered to belong to the SIF data model (e.g. `{"StudentPersonal": {"RefId": ... } }`)
+    * An alternate approach would be to nest all SIF objects in a `{"SIF": ...}` wrapper. In that case, the required path would be `["SIF"]`
+  * Any object with all of the attributes `actor.name`, `actor.mbox`, `object.id` and `verb.id` is considered to belong to the xAPI data model (e.g. `{ "actor": { "name": ..., "mbox": ... }, "object" : { "id": ... }, "verb" : { "id": ... } }` 
+  * Any object with the attributes `learning_area`, `subject`, `stage` is considered to belong to the Syllabus data model 
+* `n3id`, `unique`
+  * Any attribute `RefID` one level down from the root is used as the identifier of objects under the SIF data model
+  * The attribute `id` is used as the identifier of objects under the xAPI and Syllabus data models
+  * In case the attribute `id` is not supplied under the Syllabus data model, the attributes  `subject` and `stage` are concatenated (with a hyphen), and used as the identifier instead
+* `links`
+
+
 # Schemas
 
-## Ingested Objects
+## Dynamic Schemas
+
+n3 ingests heterogeneous objects, and assigns each of them an identifier
 
 n3 dynamically formulates schemas of the data it receives as it receives each object, and it updates those schemas as it receives more data. If you access the GraphQL endpoint of n3 and view the Schemas exposed by n3, you will see a different type for each JSON object and each XML object ingested by n3, as well as schemas for each nested container in those objects. 
 
@@ -91,11 +144,10 @@ If on the other hand "Name" is a simple type (not an array or object in JSON; si
 
 Merging types from different data models, of course, is contrary to well-managed data design, but the purpose of n3 is to be robust enough to cope with disparate data, which does not align to a single data model, and which may not have been explicitly modelled at all. If namespacing data is critical to your operations, you may need to do one of the following:
 
-* Segregate data from different data models into different contexts
 * Wrap the data in a distinct container for each data model; so all SIF objects would be mapped in `{"sif": ... }`, all xAPI objects in `{"xAPI": ...}`, etc. Because GraphQL will navigate through ingested objects from their root nodes, this guarantees that there will be no actual clashes in any predicates stored in n3: the root wrapper acts as a namespace for all its child nodes.
 * Intervene in the data to prefix tags as needed: while the wrapper will prevent collisions in the stored predicates, the GraphQL schema types will still be inferred as unions if there is a name clash, as described above, unless the actual tag names are altered.
 
-TODO: I can see this easily becoming a requirement, and I think we should allow an option to prefix at least object names according to provenance.
+TODO: I can see this easily becoming a requirement, and I think we should allow an option to prefix at least object names according to the data model.
 
 ## n3 Schema
 
@@ -165,8 +217,18 @@ As the schema shows, the only content the n3 GraphQL endpoint recognises is a qu
   q(qspec: {
      queryType: findByType,
      queryValue: "StaffPersonal"
-    }) 
-}
+    }) {
+    StaffPersonal{
+        RefId
+        PersonInfo {
+          Name {
+            FamilyName
+            GivenName
+          }
+        }
+      }
+  }
+} 
 ````
 
 As normal on GraphQL, the query can be constrained to return only a subset of all available information. The following constraint limits the StaffPersonal objects returned to include only StafPersonal.RefId and StaffPersonal.PersonInfo.Name.FamilyName:
@@ -290,7 +352,7 @@ returns:
 ````
 {  
   q(qspec: {
-     queryType: findByID,
+     queryType: findById,
      queryValue: "15A1FB68-1379-4827-8AD7-4D8749010D90"
     }) {
       StaffPersonal {
@@ -319,3 +381,8 @@ findById
   traversalWithValue
 
 ````
+
+
+
+
+If no links, no auto traversal
