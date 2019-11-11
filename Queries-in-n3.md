@@ -45,6 +45,26 @@ n3 dynamically formulates schemas of the data it receives as it receives each ob
     }
 ````
 
-will generate the following types and add them to the GraphQL schema: StudentPersonal, PersonInfo, Demographics, EmailList, Email, Name. If a StudentPersonal object is loaded with more fields, the schema will be updated to reflect the new content. That means that n3 does not need to know what the schemas of ingested objects are, to enable queries on them.
+will generate the following types and add them to the GraphQL schema: StudentPersonal, PersonInfo, Demographics, EmailList, Email, Name. If a StudentPersonal object is loaded with more fields, the schema will be updated to reflect the new content. (In fact, it will update the GraphQL schema, as it ingests the new objects.) That means that n3 does not need to know what the schemas of ingested objects are, to enable queries on them.
 
-Currently the schemas are not namespaced. If the same tag or attribute value is used in two different schemas, with different content, n3 will treat them as a union, and will allow the attribute values of either tag in its schema. 
+Currently the schemas are not namespaced. If the same tag or attribute value is used in two different schemas, with different content, n3 will treat them as a union, and will allow the attribute values of either tag in its schema. So for example, if a completely different JSON object contains:
+
+````
+        "NewObject":
+        {
+            "Name": {
+                "nomen": "Fred" 
+            }
+        }
+````
+
+the definition in the schema of the Name type is updated to:
+
+````
+type Name {
+  GivenName: String
+  FamilyName: String
+  Type: String
+  nomen: String
+}
+````
