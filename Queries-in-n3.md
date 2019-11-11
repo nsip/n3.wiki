@@ -87,10 +87,9 @@ If on the other hand "Name" is a simple type (not an array or object in JSON; si
             "id": "GE1-1"
         }
     }]
-
 ````
 
-Merging types from different data models of course is contrary to well-managed data design, but the purpose of n3 is to be robust enough to cope with disparate data, which does not align to a single data model, and which may not have been explicitly modelled at all. If namespacing data is critical to your operations, you may need to do one of the following:
+Merging types from different data models, of course, is contrary to well-managed data design, but the purpose of n3 is to be robust enough to cope with disparate data, which does not align to a single data model, and which may not have been explicitly modelled at all. If namespacing data is critical to your operations, you may need to do one of the following:
 
 * Segregate data from different data models into different contexts
 * Wrap the data in a distinct container for each data model; so all SIF objects would be mapped in `{"sif": ... }`, all xAPI objects in `{"xAPI": ...}`, etc. Because GraphQL will navigate through ingested objects from their root nodes, this guarantees that there will be no actual clashes in any predicates stored in n3: the root wrapper acts as a namespace for all its child nodes.
@@ -107,15 +106,32 @@ schema {
   query: n3query
 }
 
+type n3query {
+  q(qspec: QueryInput!): n3data
+}
 
+input QueryInput {
+  queryType: QueryType!
+  queryValue: String!
+  traversal: [String!]
+  filters: [FilterSpec!]
+}
 
+enum QueryType {
+  findById
+  findByType
+  findByValue
+  findByPredicate
+  traversalWithId
+  traversalWithValue
+}
 
 input FilterSpec {
   eq: [String!]
 }
 ````
 
-The n3data type is the accessor for the objects ingested by n3: it contains one field for each distinct object type ingested (as identified by its root node label):
+The n3data type, returned by any n3 GraphQL query, is the accessor for the objects ingested by n3: it contains one field for each distinct object type ingested (as identified by its root node label). For the sample data included in the n3 distribution, it is mapped as follows:
 
 ````
 type n3data {
@@ -131,5 +147,90 @@ type n3data {
   Lesson: [Lesson]
   SchoolInfo: [SchoolInfo]
   GradingAssignment: [GradingAssignment]
+}
+````
+
+So any n3 GraphQuery will return zero or more instances of each of the objects seen by n3.
+
+The query functionality is discussed immediately below.
+
+# Queries
+
+## Simple queries
+
+As the schema shows, the only content the n3 GraphQL endpoint recognises is a query, `q`, with a single parameter, `qspec`, containing the details of the query. For example, the following is a query for all StaffPersonal objects on the endpoint:
+
+````
+{  
+  q(qspec: {
+     queryType: findByType,
+     queryValue: "StaffPersonal"
+    }) 
+}
+````
+
+As normal on GraphQL, the query can be constrained to return only a subset of all available information. The following constraint limits the StaffPersonal objects returned to include only StafPersonal.RefId and StaffPersonal.PersonInfo.Name.FamilyName:
+
+````
+{  
+  q(qspec: {
+     queryType: findByType,
+     queryValue: "StaffPersonal"
+    }) {
+      StaffPersonal {
+        RefId
+        PersonInfo {
+          Name {
+            FamilyName
+          }
+        }
+      }
+    }
+}
+````
+
+Based on the sample data, this returns:
+
+````
+{
+  "data": {
+    "q": {
+      "StaffPersonal": [
+        {
+          "PersonInfo": {
+            "Name": {
+              "FamilyName": "Kinney",
+              "GivenName": "Wilbur"
+            }
+          },
+          "RefId": "15A1FB68-1379-4827-8AD7-4D8749010D90"
+        },
+       ...
+      ]
+    }
+  }
+}
+````
+
+## Parameterised queries
+
+Queries that will be recurrently made can be parameterised, as normal in GraphQL. The foregoing query on StaffPersonal can be presented as a query separate from its parameters, as follows:
+
+````
+{
+  query: 
+    query teachersQuery($qspec: QueryInput!) {
+      q(qspec: $qspec) {
+        StaffPersonal {
+          RefId
+          PersonInfo {
+            Name {
+              FamilyName
+              GivenName
+            }
+          }
+        }
+      }
+    }
 }
 ````
