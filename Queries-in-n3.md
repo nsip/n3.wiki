@@ -57,7 +57,16 @@ unique = ["subject","stage"]
   * The attribute `id` is used as the identifier of objects under the xAPI and Syllabus data models
   * In case the attribute `id` is not supplied under the Syllabus data model, the attributes  `subject` and `stage` are concatenated (with a hyphen), and used as the identifier instead
 * `links`
+  * Any attribute that contains in its pathname `RefId` or `LocalId` is a candidate link under the SIF data model
+  * Any attribute that contains in its pathname the strings `actor.mbox`, `actor.name`, `object.id`, `object.definition.name` is a candidate link under the xAPI data model
+  * Any attribute that contains in its pathname the strings `learning_area`, `subject`, `stage` is a candidate link under the Syllabus data model
+  * A candidate link with value VAL in object S is converted to a graph link ("references") between objects S and O if:
+    * VAL is the same as the unique identifier of O
+    * VAL is *any other attribute* contained in O 
 
+As a result, explicit SIF-style links based on GUIDs are constructed (the value StudentPersonalRefId matches a recognised instance of StudentPersonal.RefId). However, any attribute value given as a LocalId of a SIF object is searched in *any other object*, and if found, is used as the basis of a link. The same applies for the email address of a student under xAPI (`actor.mbox`): this is used as the basis of a link with any object contain the same email address as an attribute (e.g. `StudentPersonal.PersonInfo.EmailList.Email`), despite the fact that the SIF data model and xAPI data model do not share any student identifiers in common.
+
+Links attributes can obviously generate an excess of useless links unless they are chosen very carefully.
 
 # Schemas
 
