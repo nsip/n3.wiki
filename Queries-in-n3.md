@@ -238,4 +238,84 @@ Queries that will be recurrently made can be parameterised, as normal in GraphQL
       }
    }
 }
+
+## Find queries
+
+There are four find queries defined for n3 GraphQL, as specified in qSpec.queryType:
+
+* findByType looks up the object with the type given in qSpec.queryValue:
+
+````
+{  
+  q(qspec: {
+     queryType: findByType,
+     queryValue: "StaffPersonal"
+    }) {
+      StaffPersonal {
+        RefId
+        PersonInfo {
+          Name {
+            FamilyName
+          }
+        }
+      }
+    }
+}
+```` 
+
+returns:
+
+````
+{
+  "data": {
+    "q": {
+      "StaffPersonal": [
+        {
+          "PersonInfo": {
+            "Name": {
+              "FamilyName": "Kinney"
+            }
+          },
+          "RefId": "15A1FB68-1379-4827-8AD7-4D8749010D90"
+        },
+...
+      ]
+    }
+  }
+}
+
+
+* findById looks up the object with the ID given in qSpec.queryValue:
+
+````
+{  
+  q(qspec: {
+     queryType: findByID,
+     queryValue: "15A1FB68-1379-4827-8AD7-4D8749010D90"
+    }) {
+      StaffPersonal {
+        RefId
+        PersonInfo {
+          Name {
+            FamilyName
+          }
+        }
+      }
+    }
+}
+```` 
+
+returns:
+
+````
+
+````
+
+findById
+  findByType
+  findByValue
+  findByPredicate
+  traversalWithId
+  traversalWithValue
+
 ````
