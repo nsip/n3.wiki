@@ -10,7 +10,13 @@ In the default installation of n3, the endpoint for GraphQL queries is `http://l
  
 # Schemas
 
-n3 dynamically formulates schemas of the data it receives as it receives each object, and it updates those schemas as it receives more data. If you access the GraphQL endpoint of n3 and view the Schemas exposed by n3, you will see a different type for each JSON object and each XML object ingested by n3, as well as schemas for each nested container in those objects. For example, an ingest of the following SIF-AU StudentPersonal object 
+## Ingested Objects
+
+n3 dynamically formulates schemas of the data it receives as it receives each object, and it updates those schemas as it receives more data. If you access the GraphQL endpoint of n3 and view the Schemas exposed by n3, you will see a different type for each JSON object and each XML object ingested by n3, as well as schemas for each nested container in those objects. 
+
+TODO: Is the schema specific to a context, or does it range over every object ingested in the node?
+
+For example, an ingest of the following SIF-AU StudentPersonal object 
 
 ````
 {
@@ -45,7 +51,7 @@ n3 dynamically formulates schemas of the data it receives as it receives each ob
     }
 ````
 
-will generate the following types and add them to the GraphQL schema: StudentPersonal, PersonInfo, Demographics, EmailList, Email, Name. If a StudentPersonal object is loaded with more fields, the schema will be updated to reflect the new content. (In fact, it will update the GraphQL schema, as it ingests the new objects.) That means that n3 does not need to know what the schemas of ingested objects are, to enable queries on them.
+will generate the following types and add them to the GraphQL schema: `StudentPersonal`, `PersonInfo`, `Demographics`, `EmailList`, `Email`, `Name`. If a StudentPersonal object is loaded with more fields, the schema will be updated to reflect the new content. (In fact, it will update the GraphQL schema, as it ingests the new objects.) That means that n3 does not need to know what the schemas of ingested objects are, to enable queries on them.
 
 Currently the schemas are not namespaced. If the same tag or attribute value is used in two different schemas, with different content, n3 will treat them as a union, and will allow the attribute values of either tag in its schema. So for example, if a completely different JSON object contains:
 
@@ -58,7 +64,7 @@ Currently the schemas are not namespaced. If the same tag or attribute value is 
         }
 ````
 
-the definition in the schema of the Name type is updated to:
+the definition in the schema of the Name type is updated as following, conflating the SIF and non-SIF types:
 
 ````
 type Name {
@@ -66,5 +72,64 @@ type Name {
   FamilyName: String
   Type: String
   nomen: String
+}
+````
+
+If on the other hand "Name" is a simple type (not an array or object in JSON; single element with no attributes in XML), it will be treated as a type attribute in the GraphQL Schema, and will not be conflated with the "Name" type definition. So in the following, "Name" is left as an attribute of `courses`, and is not merged into the `Name` type:
+
+````
+    "courses": [
+    {
+        "Name": "Features Of Places",
+        "outcomes": [
+        {
+            "description": "describes features of places and the connections people have with places",
+            "id": "GE1-1"
+        }
+    }]
+
+````
+
+Merging types from different data models of course is contrary to well-managed data design, but the purpose of n3 is to be robust enough to cope with disparate data, which does not align to a single data model, and which may not have been explicitly modelled at all. If namespacing data is critical to your operations, you may need to do one of the following:
+
+* Segregate data from different data models into different contexts
+* Wrap the data in a distinct container for each data model; so all SIF objects would be mapped in `{"sif": ... }`, all xAPI objects in `{"xAPI": ...}`, etc. Because GraphQL will navigate through ingested objects from their root nodes, this guarantees that there will be no actual clashes in any predicates stored in n3: the root wrapper acts as a namespace for all its child nodes.
+* Intervene in the data to prefix tags as needed: while the wrapper will prevent collisions in the stored predicates, the GraphQL schema types will still be inferred as unions if there is a name clash, as described above, unless the actual tag names are altered.
+
+TODO: I can see this easily becoming a requirement, and I think we should allow an option to prefix at least object names according to provenance.
+
+## n3 Schema
+
+In contrast to the ingested objects, the GraphQL schema of n3 itself is deliberately quite thin:
+
+````
+schema {
+  query: n3query
+}
+
+
+
+
+input FilterSpec {
+  eq: [String!]
+}
+````
+
+The n3data type is the accessor for the objects ingested by n3: it contains one field for each distinct object type ingested (as identified by its root node label):
+
+````
+type n3data {
+  Syllabus: [Syllabus]
+  StudentPersonal: [StudentPersonal]
+  TeachingGroup: [TeachingGroup]
+  SchoolCourseInfo: [SchoolCourseInfo]
+  TimeTableSubject: [TimeTableSubject]
+  StaffPersonal: [StaffPersonal]
+  StudentAttendanceTimeList: [StudentAttendanceTimeList]
+  XAPI: [XAPI]
+  Subject: [Subject]
+  Lesson: [Lesson]
+  SchoolInfo: [SchoolInfo]
+  GradingAssignment: [GradingAssignment]
 }
 ````
