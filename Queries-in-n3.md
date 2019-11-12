@@ -354,7 +354,7 @@ returns:
     }
   }
 }
-
+````
 
 * findById looks up the object with the ID given in qSpec.queryValue; the ID is the unique identifier assigned to the object as discussed above, whether as an object attribute specified for the given data model in configuration, a combination of attributes as a primary key, or a randomly generated identifier.
 
@@ -397,8 +397,99 @@ returns:
 }
 ````
 
-  findByValue
-  findByPredicate
+* findByValue finds any objects that contain as an attribute either qSpec.queryValue itself, or a value starting with qSpec.queryValue.
+
+````
+{  
+  q(qspec: {
+     queryType: findByValue,
+     queryValue: "Kin"
+    }) {
+      StaffPersonal {
+        RefId
+        PersonInfo {
+          Name {
+            FamilyName
+          }
+        }
+      }
+    }
+}
+```` 
+
+returns:
+
+````
+{
+  "data": {
+    "q": {
+      "StaffPersonal": [
+        {
+          "PersonInfo": {
+            "Name": {
+              "FamilyName": "Kinney"
+            }
+          },
+          "RefId": "15A1FB68-1379-4827-8AD7-4D8749010D90"
+        },
+        {
+          "PersonInfo": {
+            "Name": {
+              "FamilyName": "Knoll"
+            }
+          },
+          "RefId": "D4A3C1E3-3F6E-4B31-ABA6-26809DF5FD63"
+        }
+      ]
+    }
+  }
+}
+````
+
+* findByPredicate finds any objects that contain the predicate named in qSpec.queryValue, or a substring of it. Predicates in n3 are the JSON Path from the root of the object to an attribute value; so findByPredicate will return all instances of a structure in an ingested object, comparable to an XPath query. A query on `StaffPersonal` will return all objects with `StaffPersonal` at the root; a query on `StaffPersonal.PersonInfo.Name.FamilyName` will return all objects that contain a FamilyName node at the nominated path.
+
+````
+{  
+  q(qspec: {
+     queryType: findByPredicate,
+     queryValue: "courses.0.name"
+    }) {
+      StaffPersonal {
+        RefId
+        PersonInfo {
+          Name {
+            FamilyName
+          }
+        }
+      }
+    }
+}
+```` 
+
+returns:
+
+````
+{
+  "data": {
+    "q": {
+      "Syllabus": [
+        {
+          "courses": [
+            {
+              "name": "Community and rememberance"
+            },
+            {
+              "name": "First contacts"
+            }
+          ]
+        },
+....
+      ]
+    }
+  }
+}
+````
+
   traversalWithId
   traversalWithValue
 
