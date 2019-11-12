@@ -65,6 +65,8 @@ unique = ["subject","stage"]
     * VAL is *any other attribute* contained in O 
   * Two objects with compound identifiers (`unique`) are linked if their identifiers are identical (e.g. subject + year level for syllabus and for lesson)
 
+NOTE: That's an incredibly fragile assumption, and the proper way to do this is to allow compound link keys
+
 As a result, explicit SIF-style links based on GUIDs are constructed (the value StudentPersonalRefId matches a recognised instance of StudentPersonal.RefId). However, any attribute value given as a LocalId of a SIF object is searched in *any other object*, and if found, is used as the basis of a link. The same applies for the email address of a student under xAPI (`actor.mbox`): this is used as the basis of a link with any object contain the same email address as an attribute (e.g. `StudentPersonal.PersonInfo.EmailList.Email`), despite the fact that the SIF data model and xAPI data model do not share any student identifiers in common.
 
 Links attributes can obviously generate an excess of useless links unless they are chosen carefully.
