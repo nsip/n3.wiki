@@ -450,7 +450,7 @@ returns:
 }
 ````
 
-TODO: Can't find an instance of SIF.PropertyLink to document
+The search can find internal n3 values as well; for example, queryValue: `Property.Link` will return all objects linked to other objects through a non-ID field (because that link is represented internally as a "Property.Link" object of an is-a predicate.)
 
 * findByPredicate finds any objects that contain the predicate named in qSpec.queryValue, or a substring of it. Predicates in n3 are the JSON Path from the root of the object to an attribute value; so findByPredicate will return all instances of a structure in an ingested object, comparable to an XPath query. A query on `StaffPersonal` will return all objects with `StaffPersonal` at the root (so it is doing the same thing as findByType); a query on `StaffPersonal.PersonInfo.Name.FamilyName` will return all objects that contain a FamilyName node at the nominated path.
 
@@ -600,7 +600,12 @@ So the following query traverses from a Staff Member all the way to the lesson t
       }
       TeachingGroup {
         ShortName
-      } 
+        TeachingGroupPeriodList {
+          TeachingGroupPeriod {
+            DayId
+          }
+        }
+      }  
       Lesson {
         learning_area
         title
@@ -688,19 +693,69 @@ returns:
       ],
       "TeachingGroup": [
         {
-          "ShortName": "8A English 2"
+          "ShortName": "8A Geography 2",
+          "TeachingGroupPeriodList": {
+            "TeachingGroupPeriod": [
+              {
+                "DayId": "We"
+              },
+              {
+                "DayId": "We"
+              }
+            ]
+          }
         },
         {
-          "ShortName": "8A Geography 2"
+          "ShortName": "8A English 2",
+          "TeachingGroupPeriodList": {
+            "TeachingGroupPeriod": [
+              {
+                "DayId": "We"
+              },
+              {
+                "DayId": "Th"
+              }
+            ]
+          }
         },
         {
-          "ShortName": "7A English 2"
+          "ShortName": "7B Geography 1",
+          "TeachingGroupPeriodList": {
+            "TeachingGroupPeriod": [
+              {
+                "DayId": "Fr"
+              },
+              {
+                "DayId": "Fr"
+              }
+            ]
+          }
         },
         {
-          "ShortName": "8B English 2"
+          "ShortName": "7A English 2",
+          "TeachingGroupPeriodList": {
+            "TeachingGroupPeriod": [
+              {
+                "DayId": "We"
+              },
+              {
+                "DayId": "We"
+              }
+            ]
+          }
         },
         {
-          "ShortName": "7B Geography 1"
+          "ShortName": "8B English 2",
+          "TeachingGroupPeriodList": {
+            "TeachingGroupPeriod": [
+              {
+                "DayId": "We"
+              },
+              {
+                "DayId": "Fr"
+              }
+            ]
+          }
         }
       ]
     }
@@ -709,3 +764,67 @@ returns:
 ````
 
 ## Filtered queries
+
+Traversal queries will explore all links specified in the `traverse` parameter; this can easily lead to a combinatorial explosion of options. A filter can be imposed on traversal queries, consisting of a list of objects, paths and values, and a test (currently only "eq"): i.e. each filter expresses the requirement that any objects have a value at the nominated path equal to the supplied value. So
+
+````
+[
+  { "eq": ["StudentPersonal", "PersonInfo.Name.FirstName", "Fred" }
+]
+````
+
+expresses the requirement that, for any StudnetPersonal object encountered, the value at PersonInfo.Name.FirstName should be equal to "Fred".
+
+
+If any of the nodes retrieved during traversal matches one of the filters, then further traversal of the graph is limited to the children of the nodes matching the filter.
+
+The query above, for example, retrieves all the lessons that a teacher is teaching; they are ultimately accessed via the teaching groups (classes) the teacher is responsible for. If we introduce a filter clause on the days the class is taught, we can constrain the lessons retrieved to those that the teacher teaches on a Thursday:
+
+````
+{  
+  q(qspec: {
+     queryType: traversalWithValue,
+     queryValue: "Kin"
+     traversal: [
+		"StaffPersonal",
+		"TeachingGroup",
+		"GradingAssignment",
+		"Property.Link",
+		"XAPI",
+		"Property.Link",
+		"Subject",
+		"Unique.Link",
+		"Syllabus",
+		"Unique.Link",
+		"Lesson"
+	],
+      filters: [
+           { eq : ["TeachingGroup", "TeachingGroupPeriodList.TeachingGroupPeriod.1.DayId", "Th"] }
+        ]
+    })  {
+      StaffPersonal {
+        PersonInfo {
+          Name {
+            FamilyName
+          }
+        }
+      }
+      TeachingGroup {
+        ShortName
+        TeachingGroupPeriodList {
+          TeachingGroupPeriod {
+            DayId
+          }
+        }
+      }  
+      Lesson {
+        learning_area
+        title
+      }
+    }
+}
+```` 
+
+TODO: We need true JSON Path, including * to match any list child: "TeachingGroupPeriodList.TeachingGroupPeriod.*.DayId", not "TeachingGroupPeriodList.TeachingGroupPeriod.1.DayId". Without that, the restriction on queries is too onerous.
+
+TODO: The teaching group is for English. The lessons are all HSIE. The teaching group is filtering correctly, but the filter does not appear to be propagating further; that is presumably because "XAPI" - "Property.Link" - "Subject" is fetching on the shared Subject.stage --- so all year 8 subjects are being fetched, not just year 8 English. What this indicates is that the "any link" approach to traversal is too naive to work: links in traversal need to have the option of naming what field the link uses, or else the traversal has limited value. That includes properly specifying multiple fields for links, rather than the naive presumption  in Unique that all objects will have the same compound primary key.
