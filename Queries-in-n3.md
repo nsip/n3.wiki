@@ -809,14 +809,27 @@ The query above, for example, retrieves all the lessons that a teacher is teachi
           }
         }
       }
+    GradingAssignment {
+      DetailedDescriptionURL
+    }
       TeachingGroup {
+        RefId
         ShortName
         TeachingGroupPeriodList {
           TeachingGroupPeriod {
             DayId
           }
         }
-      }  
+      } 
+    XAPI {
+      object {
+        id
+      }
+    }
+    Subject {
+      subject
+      stage
+    }
       Lesson {
         learning_area
         title
@@ -827,4 +840,6 @@ The query above, for example, retrieves all the lessons that a teacher is teachi
 
 TODO: We need true JSON Path, including * to match any list child: "TeachingGroupPeriodList.TeachingGroupPeriod.*.DayId", not "TeachingGroupPeriodList.TeachingGroupPeriod.1.DayId". Without that, the restriction on queries is too onerous.
 
-TODO: The teaching group is for English. The lessons are all HSIE. The teaching group is filtering correctly, but the filter does not appear to be propagating further; that is presumably because "XAPI" - "Property.Link" - "Subject" is fetching on the shared Subject.stage --- so all year 8 subjects are being fetched, not just year 8 English. What this indicates is that the "any link" approach to traversal is too naive to work: links in traversal need to have the option of naming what field the link uses, or else the traversal has limited value. That includes properly specifying multiple fields for links, rather than the naive presumption  in Unique that all objects will have the same compound primary key.
+TODO: The teaching group retrieved is for English. The lessons retrieved are all history and geography. The teaching group is filtering correctly, but the filter is not propagating further; that is because "XAPI" - "Property.Link" - "Subject" is fetching on the shared Subject.stage --- so *all* year 8 subjects are being fetched, not just year 8 English. 
+
+What this indicates is that the "any link" approach to traversal being taken via Property.Link is too naive to work: links in traversal need to have the option of naming what field the link uses, or else the traversal has limited value. That includes properly specifying multiple fields for links, rather than the naive presumption  in Unique that all objects will have the same compound primary key.
