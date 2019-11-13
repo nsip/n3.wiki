@@ -61,8 +61,8 @@ unique = ["subject","stage"]
   * Any attribute that contains in its pathname the strings `actor.mbox`, `actor.name`, `object.id`, `object.definition.name` is a candidate link under the xAPI data model
   * Any attribute that contains in its pathname the strings `learning_area`, `subject`, `stage` is a candidate link under the Syllabus data model
   * A candidate link with value VAL in object S is converted to a graph link ("references") between objects S and O if:
-    * VAL is the same as the unique identifier of O
-    * VAL is *any other attribute* contained in O 
+    * VAL is the same as the unique identifier of O (an id-based link)
+    * VAL is *any other attribute* contained in O (a "property link")
   * Two objects with compound identifiers (`unique`) are linked if their identifiers are identical (e.g. subject + year level for syllabus and for lesson)
 
 NOTE: That's an incredibly fragile assumption, and the proper way to do this is to allow compound link keys
