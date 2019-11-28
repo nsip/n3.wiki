@@ -22,7 +22,6 @@ If an object is not classified as belonging to a data model, it is assigned to t
 
 Currently, the configuration of the data classifier is in code: https://github.com/nsip/n3-deep6/blob/master/config.go; this will be exposed as a config file in future releases. All attributes are named using JSON Paths.
 
-TODO: I am not convinced this is that robust; consider the option of assigning different data models to different contexts
 
 To illustrate: the the data classifier included with n3 to classify the sample data differentiates SIF data and xAPI data as follows:
 
@@ -64,8 +63,6 @@ unique = ["subject","stage"]
     * VAL is the same as the unique identifier of O (an id-based link)
     * VAL is *any other attribute* contained in O (a "property link")
   * Two objects with compound identifiers (`unique`) are linked if their identifiers are identical (e.g. subject + year level for syllabus and for lesson)
-
-NOTE: That's an incredibly fragile assumption, and the proper way to do this is to allow compound link keys
 
 As a result, explicit SIF-style links based on GUIDs are constructed (the value StudentPersonalRefId matches a recognised instance of StudentPersonal.RefId). However, any attribute value given as a LocalId of a SIF object is searched in *any other object*, and if found, is used as the basis of a link. The same applies for the email address of a student under xAPI (`actor.mbox`): this is used as the basis of a link with any object contain the same email address as an attribute (e.g. `StudentPersonal.PersonInfo.EmailList.Email`), despite the fact that the SIF data model and xAPI data model do not share any student identifiers in common.
 
@@ -159,7 +156,6 @@ Merging types from different data models, of course, is contrary to well-managed
 * Wrap the data in a distinct container for each data model; so all SIF objects would be mapped in `{"sif": ... }`, all xAPI objects in `{"xAPI": ...}`, etc. Because GraphQL will navigate through ingested objects from their root nodes, this guarantees that there will be no actual clashes in any predicates stored in n3: the root wrapper acts as a namespace for all its child nodes.
 * Intervene in the data to prefix tags as needed: while the wrapper will prevent collisions in the stored predicates, the GraphQL schema types will still be inferred as unions if there is a name clash, as described above, unless the actual tag names are altered.
 
-TODO: I can see this easily becoming a requirement, and I think we should allow an option to prefix at least object names according to the data model.
 
 ## n3 Schema
 
@@ -838,8 +834,6 @@ The query above, for example, retrieves all the lessons that a teacher is teachi
 }
 ```` 
 
-TODO: We need true JSON Path, including * to match any list child: "TeachingGroupPeriodList.TeachingGroupPeriod.*.DayId", not "TeachingGroupPeriodList.TeachingGroupPeriod.1.DayId". Without that, the restriction on queries is too onerous.
 
 TODO: The teaching group retrieved is for English. The lessons retrieved are all history and geography. The teaching group is filtering correctly, but the filter is not propagating further; that is because "XAPI" - "Property.Link" - "Subject" is fetching on the shared Subject.stage --- so *all* year 8 subjects are being fetched, not just year 8 English. 
 
-What this indicates is that the "any link" approach to traversal being taken via Property.Link is too naive to work: links in traversal need to have the option of naming what field the link uses, or else the traversal has limited value. That includes properly specifying multiple fields for links, rather than the naive presumption  in Unique that all objects will have the same compound primary key.
