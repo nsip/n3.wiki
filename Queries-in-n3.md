@@ -565,7 +565,7 @@ Links are established between objects in order of priority.
 * If no such link is available, a link is instead established if the two objects share a Unique Link: a compound primary key that both objects have in common. 
 
 
-So the following query traverses from a Staff Member all the way to the lesson they teach, using Property Links to traverse from SIF Grading Assignments to xAPI (the grading assignment identifier, which is not an xAPI identifier), and from xAPI to Subject (the syllabus subject matter), and compound keys to traverse from Subject to Syllabus to Lesson -- using the staff surname as the starting point:
+So the following query traverses from a Staff Member all the way to the lesson they teach, using the staff surname as the starting point:
 
 ````
 {  
