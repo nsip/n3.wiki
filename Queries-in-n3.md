@@ -72,11 +72,9 @@ Links attributes can obviously generate an excess of useless links unless they a
 
 ## Dynamic Schemas
 
-n3 ingests heterogeneous objects, and assigns each of them an identifier
+n3 ingests heterogeneous objects, and assigns each of them an identifier.
 
-n3 dynamically formulates schemas of the data it receives as it receives each object, and it updates those schemas as it receives more data. If you access the GraphQL endpoint of n3 and view the Schemas exposed by n3, you will see a different type for each JSON object and each XML object ingested by n3, as well as schemas for each nested container in those objects. 
-
-TODO: Is the schema specific to a context, or does it range over every object ingested in the node?
+n3 dynamically formulates schemas of the data it receives in a context as it ingests each object, and it updates those schemas as it receives more data. If you access the GraphQL endpoint of n3 in a given context, and view the Schemas exposed by n3 for that context, you will see a different type for each JSON object and each XML object ingested by n3, as well as schemas for each nested container in those objects. 
 
 For example, an ingest of the following SIF-AU StudentPersonal object 
 
