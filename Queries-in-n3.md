@@ -782,13 +782,9 @@ The query above, for example, retrieves all the lessons that a teacher is teachi
 		"StaffPersonal",
 		"TeachingGroup",
 		"GradingAssignment",
-		"Property.Link",
 		"XAPI",
-		"Property.Link",
 		"Subject",
-		"Unique.Link",
 		"Syllabus",
-		"Unique.Link",
 		"Lesson"
 	],
       filters: [
@@ -832,5 +828,5 @@ The query above, for example, retrieves all the lessons that a teacher is teachi
 ```` 
 
 
-TODO: The teaching group retrieved is for English. The lessons retrieved are all history and geography. The teaching group is filtering correctly, but the filter is not propagating further; that is because "XAPI" - "Property.Link" - "Subject" is fetching on the shared Subject.stage --- so *all* year 8 subjects are being fetched, not just year 8 English. 
+TODO: The teaching group retrieved is for English. The lessons retrieved are all history and geography. The teaching group is filtering correctly, but the filter is not propagating further; that is because "XAPI" - "Subject" is fetching on the shared Subject.stage --- so *all* year 8 subjects are being fetched, not just year 8 English. 
 
