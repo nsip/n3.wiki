@@ -558,10 +558,11 @@ returns:
 
 That means that the graph traversal should include the starting object StaffPersonal (with ID 15A1FB68-1379-4827-8AD7-4D8749010D90), and all TeachingGroups that are linked to that StaffPersonal (by having the same RefId as an attribute value).
 
-Links within a data model that move directly from object ID to object ID are specified in graph traversal by nominating the first and second object type. If the link is more indirect, it has to be specified explicitly, so that the right tuples can be retrieved.
+Links are established between objects in order of priority. 
 
-* If the link is via an attribute that is not an object ID, that step is indicated as `Property.Link`. That applies for example to the use of email addresses in xAPI: n3 will connect SIF and xAPI via email addressed shared between the two, but an email address is not an object ID in either SIF or xAPI.
-* If the link is to an object that does not a single object ID, but a compound primary key that both objects have in common, that step is indicated as `Unique.Link`. 
+* If there is an available link from  object ID to object ID -- that is, if the ID of the target object is recovered as a link attribute in the source object -- then that is the only link traversed between the two object classes. 
+* If no such link is available, a link is instead established if the two objects share a Property Link: if both objects share an attribute, and that attribute is defined as a link in the data model for one of the objects.
+* If no such link is available, a link is instead established if the two objects share a Unique Link: a compound primary key that both objects have in common. 
 
 
 So the following query traverses from a Staff Member all the way to the lesson they teach, using Property Links to traverse from SIF Grading Assignments to xAPI (the grading assignment identifier, which is not an xAPI identifier), and from xAPI to Subject (the syllabus subject matter), and compound keys to traverse from Subject to Syllabus to Lesson -- using the staff surname as the starting point:
@@ -575,13 +576,9 @@ So the following query traverses from a Staff Member all the way to the lesson t
 		"StaffPersonal",
 		"TeachingGroup",
 		"GradingAssignment",
-		"Property.Link",
 		"XAPI",
-		"Property.Link",
 		"Subject",
-		"Unique.Link",
 		"Syllabus",
-		"Unique.Link",
 		"Lesson"
 	]
     }) {
@@ -756,6 +753,8 @@ returns:
   }
 }
 ````
+
+Note that the traversal from GradingAssignment to XAPI, and from XAPI to Subject, is via Property Link: there are no direct links to object IDs connecting these objects, but the object ID in XAPI, defined to be a link attribute, is the URL of the GradingAssignment; and the object definition name in XAPI, defined to be a link attribute, contains as a prefix the name of the Subject. Similarly, the link from Subject to Syllabus to Lesson is because all three share the Unique Link of learning area, subject, and stage.
 
 ## Filtered queries
 
