@@ -68,6 +68,17 @@ As a result, explicit SIF-style links based on GUIDs are constructed (the value 
 
 Links attributes can obviously generate an excess of useless links unless they are chosen carefully.
 
+To add new data-models to the classifier, edit the sections as described above to provide the necessary hints to the graph engine.
+New default config files are generated whenever a new context is created.
+For any n3 context, the classifier config files can be found in the following locations:
+
+```
+[n3-installation-folder]/contexts/n3demo/[your-context-name]/crdt/config
+[n3-installation-folder]/contexts/n3demo/[your-context-name]/d6/config
+
+```
+
+
 # Schemas
 
 ## Dynamic Schemas
