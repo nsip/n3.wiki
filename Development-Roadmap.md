@@ -7,3 +7,4 @@
 1. Links in traversal need to have the option of naming what field the link uses, or else the traversal has limited value. That includes properly specifying multiple fields for links, rather than the presumption in Unique that all objects will have the same compound primary key.
 1. Add not-equals, boolean operators, less than, greater than to filters.
 1. Compound links (if not already in place)
+1. Single location for shared configs.

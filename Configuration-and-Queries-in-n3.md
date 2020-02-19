@@ -8,76 +8,8 @@ In the default installation of n3, the endpoint for GraphQL queries is `http://l
 { "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJkZW1vIiwiY25hbWUiOiJteVNjaG9vbCIsInVuYW1lIjoibjNEZW1vIn0.VTD8C6pwbkQ32u-vvuHnxq3xijdwNTd54JAyt1iLF3I" }
 ````
  
-# Configuration
-
-n3 will make sense of any object it ingests, by breaking it down into its component nodes (for JSON or XML), expressing those nodes as tuples, and constructing a graph database for those tuples. That graph database can then be queried dynamically. This breakdown of objects presumes that (a) each object has a unique identifier, and (b) each object has attributes that form links on a graph (i.e. if two attributes in different objects have the same value, and are identified as link attributes, then a graph link is formed between the two objects).
-
-In order to make the best sense of the objects it is provided, n3 has a configuration file which can be edited, to classify the objects it ingests into distinct data models. This classification involves: 
-
-1. working out what data model the object belongs to, based on its attributes
-1. assigning an attribute of the data model as its unique identifier. (If no single attribute is present, a combination of attributes can be nominated instead.)
-1. identifying the attributes of the model to be used as links in the overall graph
-
-If an object is not classified as belonging to a data model, it is assigned to the JSON fallback data model: a unique ID is generated and automatically assigned to the object, and it is stored and made accessible through GraphQL. However, the object will not be represented in the object graph for the node, so it will not be available for traversal queries (see below).
-
-Currently, the configuration of the data classifier is in code: https://github.com/nsip/n3-deep6/blob/master/config.go; this will be exposed as a config file in future releases. All attributes are named using JSON Paths.
-
-
-To illustrate: the the data classifier included with n3 to classify the sample data differentiates SIF data and xAPI data as follows:
-
-````
-[[classifier]]
-data_model = "SIF"
-required_paths = ["*.RefId"]
-n3id = "*.RefId"
-links = ["RefId","LocalId"]
-
-[[classifier]]
-data_model = "XAPI"
-required_paths = ["actor.name", "actor.mbox", "object.id", "verb.id"]
-n3id = "id"
-links = ["actor.mbox","actor.name","object.id","object.definition.name"]
-
-[[classifier]]
-data_model = "Syllabus"
-required_paths = ["learning_area", "subject", "stage"]
-n3id = "id"
-links = ["learning_area", "subject", "stage"]
-unique = ["subject","stage"]
-````
-
-* `required_paths`
-  * Any object with an attribute `RefID` one level down from the root is considered to belong to the SIF data model (e.g. `{"StudentPersonal": {"RefId": ... } }`)
-    * An alternate approach would be to nest all SIF objects in a `{"SIF": ...}` wrapper. In that case, the required path would be `["SIF"]`
-  * Any object with all of the attributes `actor.name`, `actor.mbox`, `object.id` and `verb.id` is considered to belong to the xAPI data model (e.g. `{ "actor": { "name": ..., "mbox": ... }, "object" : { "id": ... }, "verb" : { "id": ... } }` 
-  * Any object with the attributes `learning_area`, `subject`, `stage` is considered to belong to the Syllabus data model 
-* `n3id`, `unique`
-  * Any attribute `RefID` one level down from the root is used as the identifier of objects under the SIF data model
-  * The attribute `id` is used as the identifier of objects under the xAPI and Syllabus data models
-  * In case the attribute `id` is not supplied under the Syllabus data model, the attributes  `subject` and `stage` are concatenated (with a hyphen), and used as the identifier instead (
-* `links`
-  * Any attribute that contains in its pathname `RefId` or `LocalId` is a candidate link under the SIF data model
-  * Any attribute that contains in its pathname the strings `actor.mbox`, `actor.name`, `object.id`, `object.definition.name` is a candidate link under the xAPI data model
-  * Any attribute that contains in its pathname the strings `learning_area`, `subject`, `stage` is a candidate link under the Syllabus data model
-  * A candidate link with value VAL in object S is converted to a graph link ("references") between objects S and O if:
-    * VAL is the same as the unique identifier of O (an id-based link)
-    * VAL is *any other attribute* contained in O (a "property link")
-  * Two objects with compound identifiers (`unique`) are linked if their identifiers are identical (e.g. subject + year level for syllabus and for lesson)
-
-As a result, explicit SIF-style links based on GUIDs are constructed (the value StudentPersonalRefId matches a recognised instance of StudentPersonal.RefId). However, any attribute value given as a LocalId of a SIF object is searched in *any other object*, and if found, is used as the basis of a link. The same applies for the email address of a student under xAPI (`actor.mbox`): this is used as the basis of a link with any object contain the same email address as an attribute (e.g. `StudentPersonal.PersonInfo.EmailList.Email`), despite the fact that the SIF data model and xAPI data model do not share any student identifiers in common.
-
-Links attributes can obviously generate an excess of useless links unless they are chosen carefully.
-
-To add new data-models to the classifier, edit the sections as described above to provide the necessary hints to the graph engine.
-New default config files are generated whenever a new context is created.
-For any n3 context, the classifier config files can be found in the following locations:
-
-```
-[n3-installation-folder]/contexts/n3demo/[your-context-name]/crdt/config
-[n3-installation-folder]/contexts/n3demo/[your-context-name]/d6/config
-
-```
-
+to set up a data context and to acquire a bearer token see the importing data section of this wiki. The token above is generated for you if you run the `load(.exe)` tool bundled with the distribution, which also populates n3 with a demonstration set of sample data.
+If you want to query the datastore using a graphql client such as GraphiQL, remember to add your authorization token in the relevant section of your client. Examples below assume you've run `load(.exe)` and that you've set the authorisation header to the demo value above.
 
 # Schemas
 
@@ -836,8 +768,4 @@ The query above, for example, retrieves all the lessons that a teacher is teachi
       }
     }
 }
-```` 
-
-
-TODO: The teaching group retrieved is for English. The lessons retrieved are all history and geography. The teaching group is filtering correctly, but the filter is not propagating further; that is because "XAPI" - "Subject" is fetching on the shared Subject.stage --- so *all* year 8 subjects are being fetched, not just year 8 English. 
 
