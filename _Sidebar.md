@@ -8,6 +8,6 @@
 
 [Importing Data to n3](https://github.com/nsip/n3/wiki/ingest)
 
-[Querying Data in n3](https://github.com/nsip/n3/wiki/Configuration-and-Queries-in-n3)
+[Querying Data in n3](https://github.com/nsip/n3/wiki/Queries-in-n3)
 
 [Roadmap](https://github.com/nsip/n3/wiki/Development-Roadmap)
