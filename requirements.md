@@ -7,7 +7,7 @@ Binary packages are compiled and available for Mac, Linux and Windows 64-bit sys
 
 N3 is designed to run on low-capacity systems, the two main binaries that form an n3 system are the *n3w* server, and the *nats-streaming-server* messaging service over which n3 nodes communicate.
 
-##TLDR
+## TLDR
 
 In short, n3 services are designed to run efficiently on moderate resources, accross all our testing including heavy loads (naplan data), a quad-core machine with 8Gb of RAM such as an a1.xlarge amazon instance is more than adequate.
 
