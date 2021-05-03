@@ -33,4 +33,6 @@ The toolkit is structured as follows:
 * Authorisation across the N3 network is handled by assigning individual data to different contexts, each with its own authorisation settings (https://github.com/nsip/n3-context)
 ** The authorisation of contexts can be quite granular, applying to individual triples
 
+The following summarises the architecture described above:
+
 
