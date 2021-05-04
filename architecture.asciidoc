@@ -36,3 +36,4 @@ The toolkit is structured as follows:
 The following summarises the architecture described above:
 
 
+image::https://raw.githubusercontent.com/nsip/n3/master/n3%20architecture.png[architecture]
